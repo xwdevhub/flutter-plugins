@@ -71,6 +71,9 @@ static void gtk_clipboard_get_file_uri(GtkClipboard *clipboard,
 static void gtk_clipboard_clear(GtkClipboard *clipboard,
                                 gpointer user_data_or_owner) {
   auto **uris = reinterpret_cast<gchar **>(user_data_or_owner);
+  for (int i = 0; uris[i] != nullptr; i++) {
+    g_free(uris[i]);
+  }
   delete[] uris;
 }
 
@@ -124,7 +127,8 @@ static void pasteboard_plugin_handle_method_call(
     paths[size] = nullptr;
     for (unsigned int i = 0; i < size; ++i) {
       auto path = fl_value_get_string(fl_value_get_list_value(args, i));
-      paths[i] = g_strconcat("file://", path, nullptr);
+      g_autoptr(GFile) gfile = g_file_new_for_path(path);
+      paths[i] = g_file_get_uri(gfile);
     }
 
     GtkTargetList *target_list = gtk_target_list_new(nullptr, 0);
